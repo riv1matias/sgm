@@ -1,0 +1,294 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------
+// Modelos de Autenticación y Usuarios
+// ----------------------------------------
+
+model User {
+  id                    String     @id @default(cuid())
+  email                 String     @unique
+  name                  String
+  passwordHash          String
+  isActive              Boolean    @default(true)
+  forcePasswordChange   Boolean    @default(true)
+  passwordLastChangedAt DateTime   @default(now())
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  roleId                String
+  role                  Role       @relation(fields: [roleId], references: [id])
+  regions               Region[]   @relation("UserRegions")
+  supervisorId          String?
+  supervisor            User?      @relation("Supervision", fields: [supervisorId], references: [id])
+  subordinates          User[]     @relation("Supervision")
+  createdTasks          Task[]     @relation("CreatedByUser")
+  auditLogs             AuditLog[]
+
+  @@index([email])
+  @@index([roleId])
+  @@index([isActive])
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  users       User[]
+  permissions Permission[] @relation("RolePermissions")
+
+  @@index([name])
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  action      String  @unique
+  description String?
+  roles       Role[]  @relation("RolePermissions")
+
+  @@index([action])
+}
+
+// ----------------------------------------
+// Modelos de Negocio Principales
+// ----------------------------------------
+
+model Task {
+  id             String             @id @default(cuid())
+  displayId      Int                @unique
+  address        String
+  details        String
+  isSiniestro    Boolean            @default(false)
+  siniestroOrder String?
+  ebos           String?
+  status         String             @default("ASIGNADA")
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  creatorId      String
+  creator        User               @relation("CreatedByUser", fields: [creatorId], references: [id])
+  providerId     String
+  provider       Provider           @relation(fields: [providerId], references: [id])
+  regionId       String
+  region         Region             @relation(fields: [regionId], references: [id])
+  workOrder      WorkOrder?
+  certificates   Certificate[]
+  stateHistory   TaskStateHistory[]
+  attachments    FileAttachment[]   @relation("TaskAttachments")
+  auditLogs      AuditLog[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([providerId])
+  @@index([regionId])
+  @@index([creatorId])
+  @@index([displayId])
+}
+
+model WorkOrder {
+  id        String   @id @default(cuid())
+  woNumber  String   @unique
+  taskId    String   @unique
+  task      Task     @relation(fields: [taskId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([woNumber])
+}
+
+model Provider {
+  id       String  @id @default(cuid())
+  name     String  @unique
+  center   String?
+  storage  String?
+  isActive Boolean @default(true)
+  tasks    Task[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model Region {
+  id    String @id @default(cuid())
+  name  String @unique
+  tasks Task[]
+  users User[] @relation("UserRegions")
+
+  @@index([name])
+}
+
+// ----------------------------------------
+// Modelos de Certificación
+// ----------------------------------------
+
+model Certificate {
+  id                 String              @id @default(cuid())
+  version            Int
+  isActive           Boolean             @default(true)
+  totalCost          Float
+  iva                Float
+  grandTotal         Float
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  taskId             String
+  task               Task                @relation(fields: [taskId], references: [id])
+  previousVersionId  String?             @unique
+  previousVersion    Certificate?        @relation("CertificateVersioning", fields: [previousVersionId], references: [id])
+  nextVersion        Certificate?        @relation("CertificateVersioning")
+  certifiedLabor     CertifiedLabor[]
+  usedMaterials      UsedMaterial[]
+  recoveredMaterials RecoveredMaterial[]
+  attachments        FileAttachment[]    @relation("CertificateAttachments")
+
+  @@unique([taskId, version])
+  @@index([taskId])
+  @@index([isActive])
+  @@index([version])
+}
+
+model CertifiedLabor {
+  id            String      @id @default(cuid())
+  quantity      Float
+  certificateId String
+  certificate   Certificate @relation(fields: [certificateId], references: [id])
+  laborCodeId   String
+  laborCode     LaborCode   @relation(fields: [laborCodeId], references: [id])
+
+  @@index([certificateId])
+  @@index([laborCodeId])
+}
+
+model UsedMaterial {
+  id             String       @id @default(cuid())
+  quantity       Float
+  certificateId  String
+  certificate    Certificate  @relation(fields: [certificateId], references: [id])
+  materialCodeId String
+  materialCode   MaterialCode @relation(fields: [materialCodeId], references: [id])
+
+  @@index([certificateId])
+  @@index([materialCodeId])
+}
+
+model RecoveredMaterial {
+  id             String       @id @default(cuid())
+  quantity       Float
+  certificateId  String
+  certificate    Certificate  @relation(fields: [certificateId], references: [id])
+  materialCodeId String
+  materialCode   MaterialCode @relation(fields: [materialCodeId], references: [id])
+
+  @@index([certificateId])
+  @@index([materialCodeId])
+}
+
+// ----------------------------------------
+// Catálogos y Datos Maestros
+// ----------------------------------------
+
+model LaborCode {
+  id                     String           @id @default(cuid())
+  code                   String           @unique
+  description            String
+  unit                   String
+  requiresSupervisorAuth Boolean          @default(false)
+  requiresManagerAuth    Boolean          @default(false)
+  certifiedItems         CertifiedLabor[]
+  prices                 LaborCodePrice[]
+
+  @@index([code])
+  @@index([requiresSupervisorAuth])
+  @@index([requiresManagerAuth])
+}
+
+model LaborCodePrice {
+  id          String    @id @default(cuid())
+  price       Float
+  validFrom   DateTime
+  createdAt   DateTime  @default(now())
+  laborCodeId String
+  laborCode   LaborCode @relation(fields: [laborCodeId], references: [id])
+
+  @@index([laborCodeId])
+  @@index([validFrom])
+}
+
+model MaterialCode {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  description    String
+  unit           String
+  usedItems      UsedMaterial[]
+  recoveredItems RecoveredMaterial[]
+
+  @@index([code])
+}
+
+// ----------------------------------------
+// Modelos de Soporte y Auditoría
+// ----------------------------------------
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  timestamp DateTime @default(now())
+  action    String
+  details   String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  taskId    String?
+  task      Task?    @relation(fields: [taskId], references: [id])
+
+  @@index([timestamp])
+  @@index([userId])
+  @@index([taskId])
+  @@index([action])
+}
+
+model TaskStateHistory {
+  id        String   @id @default(cuid())
+  timestamp DateTime @default(now())
+  fromState String
+  toState   String
+  notes     String?
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id])
+  actorId   String
+
+  @@index([taskId])
+  @@index([timestamp])
+  @@index([fromState])
+  @@index([toState])
+}
+
+model FileAttachment {
+  id           String        @id @default(cuid())
+  fileName     String
+  fileUrl      String
+  fileType     String
+  fileSize     Int
+  uploadedAt   DateTime      @default(now())
+  tasks        Task[]        @relation("TaskAttachments")
+  certificates Certificate[] @relation("CertificateAttachments")
+
+  @@index([fileName])
+  @@index([fileType])
+  @@index([uploadedAt])
+}
+
+// ----------------------------------------
+// Enums
+// ----------------------------------------
+
+// Enums no son compatibles con SQLite, se usan strings
+// TaskStatus: ASIGNADA, ASIGNADA_CON_WO, PENDIENTE_DE_CERTIFICACION, 
+// PENDIENTE_AUTORIZACION_SUPERVISOR, PENDIENTE_APROBACION_ADMINISTRACION,
+// PENDIENTE_AUTORIZACION_GERENTE, PENDIENTE_APROBACION_CERCO, 
+// PASADA_A_PAGO, OBSERVADA, CANCELADA

@@ -1,0 +1,29 @@
+{
+  "name": "@sgm/eslint-config",
+  "version": "1.0.0",
+  "description": "Configuración ESLint compartida para el proyecto SGM",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "nextjs.js",
+    "nestjs.js"
+  ],
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "eslint-config-next": "^14.0.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-import": "^2.29.0",
+    "eslint-plugin-jsx-a11y": "^6.8.0",
+    "eslint-plugin-react": "^7.33.0",
+    "eslint-plugin-react-hooks": "^4.6.0"
+  },
+  "keywords": [
+    "eslint",
+    "config",
+    "sgm"
+  ],
+  "author": "SGM Development Team",
+  "license": "MIT"
+}

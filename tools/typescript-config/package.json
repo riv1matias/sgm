@@ -1,0 +1,18 @@
+{
+  "name": "@sgm/typescript-config",
+  "version": "1.0.0",
+  "description": "Configuración TypeScript compartida para el proyecto SGM",
+  "main": "base.json",
+  "files": [
+    "base.json",
+    "nextjs.json",
+    "nestjs.json"
+  ],
+  "keywords": [
+    "typescript",
+    "config",
+    "sgm"
+  ],
+  "author": "SGM Development Team",
+  "license": "MIT"
+}

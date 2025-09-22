@@ -1,0 +1,16 @@
+{
+  "name": "@sgm/prettier-config",
+  "version": "1.0.0",
+  "description": "Configuración Prettier compartida para el proyecto SGM",
+  "main": "index.js",
+  "files": [
+    "index.js"
+  ],
+  "keywords": [
+    "prettier",
+    "config",
+    "sgm"
+  ],
+  "author": "SGM Development Team",
+  "license": "MIT"
+}
